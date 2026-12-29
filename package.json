@@ -1,0 +1,31 @@
+{
+  "name": "@roberthodgen/cdk-static-site",
+  "version": "0.1.0",
+  "description": "AWS CDK construct for a private S3 and CloudFront static site with GitHub Actions deployment.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist"],
+  "keywords": ["aws-cdk", "cloudfront", "s3", "static-site", "github-actions"],
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "watch": "tsc -p tsconfig.json --watch",
+    "test": "tsc -p tsconfig.test.json && node --test .test-dist/test/*.test.js",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "aws-cdk-lib": "^2.280.0",
+    "constructs": "^10.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "aws-cdk-lib": "2.280.0",
+    "constructs": "10.5.0",
+    "typescript": "5.9.3"
+  }
+}
