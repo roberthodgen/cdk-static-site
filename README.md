@@ -153,6 +153,75 @@ jobs:
 
 The role permits uploads and deletions in this site bucket and invalidation of this distribution. `--delete` removes bucket objects absent from the build output. If you change `githubBranch`, update the workflow trigger to match. GitHub jobs using `environment:` or triggered by pull requests generally receive a different OIDC subject and cannot assume this role.
 
+## Copyable prompt: set up CI/CD in another repository
+
+Paste this prompt into your coding assistant from the root of the repository you want to deploy.
+
+```text
+Set up CI/CD for this static site using @roberthodgen/cdk-static-site. Work in
+this repository and leave me a checklist for any AWS or GitHub setup that I
+need to do manually.
+
+1. Find the construct and inspect this repository.
+   - Read the library README and public API at
+     https://github.com/roberthodgen/cdk-static-site. Check the npm package at
+     https://www.npmjs.com/package/@roberthodgen/cdk-static-site.
+   - Find the site build command, output directory, lockfile, GitHub owner,
+     repository, deployment branch, and any existing CDK app or workflows.
+     Use existing settings where possible. Ask for missing account, region,
+     branch, or domain details rather than inventing values.
+   - If the package is not published, report that as a dependency for CI.
+     For local verification, you can build and pack the source with npm and
+     install the tarball. Do not leave CI pointing to a local-only path.
+
+2. Add the infrastructure.
+   - Use npm and TypeScript for the CDK app. Use Node.js 22+, aws-cdk-lib
+     2.280.0 or later within v2, and constructs 10.5.0 or later within v10.
+     Install the construct and compatible peers in the CDK app and update its
+     npm lockfile. Reuse an existing CDK stack if it fits; otherwise add one
+     explicitly targeting the chosen AWS account and region.
+   - Add StaticSite with the actual GitHub owner, repository, and branch.
+     Import the deployment account's existing GitHub OIDC provider by ARN.
+     If the repository uses immutable OIDC subjects, supply both
+     githubOwnerId and githubRepositoryId as strings.
+   - If custom domains are requested, configure domainName and any
+     alternateDomainNames with one ACM certificate in us-east-1 covering
+     every hostname. Otherwise use the generated CloudFront hostname.
+   - Output the bucket name, CloudFront distribution ID and hostname, deploy
+     role ARN, and stack region so I can configure GitHub and DNS.
+
+3. Add or update .github/workflows/deploy.yml.
+   - Deploy on pushes to the branch trusted by StaticSite. Give the deploy
+     job contents: read and id-token: write. Use
+     aws-actions/configure-aws-credentials with the CDK deploy role ARN and
+     AWS region from GitHub repository variables. Do not use AWS access keys
+     or add a GitHub environment to the branch-trusted job.
+   - Use the site's actual install and build commands, working directory,
+     and artifact path. Use npm ci for npm projects with a lockfile. Verify
+     that the generated directory contains index.html before syncing it to
+     S3. Use --delete only if the bucket should mirror the build output.
+     Invalidate /* on the site's CloudFront distribution after the sync.
+   - Use AWS_REGION, AWS_DEPLOY_ROLE_ARN, SITE_BUCKET, and DISTRIBUTION_ID
+     as repository variables. Keep CDK infrastructure deployment separate
+     from the content workflow; its role can only deploy site files.
+
+4. Verify locally and tell me what to do next.
+   - Run the site's build and synthesize the CDK app using its normal entry
+     point. Report the files changed and any checks you could not run.
+     Do not deploy or modify my AWS or GitHub settings without approval.
+   - Tell me to register or confirm the IAM OIDC provider in the deployment
+     account: https://token.actions.githubusercontent.com with audience
+     sts.amazonaws.com. Confirm whether the repository uses immutable
+     subjects and where to find its IDs if needed.
+   - If using custom domains, have me obtain and validate the ACM certificate
+     in us-east-1 before deploying the stack. Tell me how to bootstrap the
+     chosen CDK account/region if needed and deploy with my AWS credentials.
+   - After deployment, map each GitHub repository variable to its exact CDK
+     output. For custom domains, have me point each DNS name at the
+     CloudFront hostname. Then tell me how to trigger the workflow and
+     verify that the site serves over HTTPS.
+```
+
 ## Development and release
 
 ```sh
