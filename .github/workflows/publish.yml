@@ -1,0 +1,57 @@
+name: Publish
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    steps:
+      - name: ➡️ Checkout
+        uses: actions/checkout@v6
+
+      - name: ⚙️ Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      - name: 🔎 Validate release metadata
+        id: metadata
+        run: node scripts/release-metadata.cjs
+
+      - name: 📦 Install dependencies
+        run: npm ci
+
+      - name: 🧪 Test
+        run: npm test
+
+      - name: 🏗️ Build
+        run: npm run build
+
+      - name: 🔍 Inspect package
+        run: npm pack --dry-run
+
+      - name: 🚀 Publish to npm
+        env:
+          NPM_DIST_TAG: ${{ steps.metadata.outputs.npm_tag }}
+        run: npm publish --tag "$NPM_DIST_TAG"
+
+      - name: 📝 Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRERELEASE: ${{ steps.metadata.outputs.prerelease }}
+        run: |
+          args=()
+          if [ "$PRERELEASE" = "true" ]; then
+            args+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes "${args[@]}"
