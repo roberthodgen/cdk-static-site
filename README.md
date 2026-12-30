@@ -232,3 +232,47 @@ npm pack --dry-run
 ```
 
 `npm run watch` rebuilds library files as you edit. See [AGENT.md](AGENT.md) for the release process.
+
+### Publishing a release
+
+The npm trusted publisher must identify GitHub owner `roberthodgen`, repository
+`cdk-static-site`, workflow `publish.yml`, and environment `npm`, with direct
+`npm publish` allowed. The connection is already configured; check these
+settings if authentication fails. npm requires a newly created trusted
+publisher configuration to complete its first successful publish within two
+days, or it must be recreated. See
+[npm trusted publishing](https://docs.npmjs.com/trusted-publishers/).
+
+If the package does not yet exist on npm, an authorized maintainer may need to
+publish it once manually from a verified checkout with `npm publish --access
+public`, then configure or confirm the trusted publisher. Published versions
+cannot be reused; bump to a new version for the first automated release.
+
+For subsequent releases, start from a clean, up-to-date `main` after the
+release workflow and changes to release have been merged. Choose `major`,
+`minor`, or `patch`; for example:
+
+```sh
+npm version patch -m "chore(release): %s"
+git push --follow-tags origin main
+```
+
+`npm version` updates `package.json` and `package-lock.json`, creates a
+release commit, and creates a matching annotated `v` tag. The push sends the
+commit and reachable annotated tags, so check for other local tags first.
+If branch protection requires version changes to go through a pull request,
+use `npm version patch --no-git-tag-version` instead, review and merge the
+version change, then create and push an annotated matching tag on the merged
+commit.
+
+The workflow validates the tag, tests and builds the package, publishes to npm,
+then creates a GitHub Release with generated notes. Stable versions use npm's
+`latest` dist-tag; prereleases such as `v0.2.0-beta.1` use `next` and are marked
+as GitHub prereleases. Protect release tags to limit who can initiate a
+publication. After verifying trusted publishing works, consider disabling
+token-based publishing in the package settings.
+
+If npm publishing succeeds but GitHub Release creation fails, verify the
+published version on npm and create the GitHub Release separately for the
+existing tag (mark it as a prerelease when applicable). Do not retry publishing
+the same version: npm does not allow a published version to be reused.
